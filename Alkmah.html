@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>إدارة الإجازات والغياب</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; direction: rtl; background: #f4f4f4; padding: 20px; }
+    .card { background: #fff; padding: 20px; margin: 20px auto; border-radius: 10px; width: 800px; box-shadow: 0 0 10px #ccc; }
+    input, button, select { padding: 8px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background: #2196F3; color: white; cursor: pointer; }
+    button:hover { background: #0b7dda; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+    .btn-danger { background: #f44336; }
+    .btn-danger:hover { background: #c0392b; }
+    .btn-edit { background: #ff9800; }
+    .btn-edit:hover { background: #e68900; }
+    .btn-green { background: #4CAF50; }
+    .btn-green:hover { background: #3e8e41; }
+  </style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h2>تسجيل الدخول</h2>
+  <input type="text" id="username" placeholder="اسم المستخدم"><br>
+  <input type="password" id="password" placeholder="كلمة المرور"><br>
+  <button onclick="login()">دخول</button>
+</div>
+
+<div id="app" class="card" style="display:none;">
+  <h2>إدارة الموظفين</h2>
+  <input type="text" id="empName" placeholder="اسم الموظف">
+  <input type="number" id="empBalance" placeholder="رصيد الإجازات">
+  <button onclick="addEmployee()">إضافة موظف</button>
+
+  <h3>تسجيل الغياب</h3>
+  <select id="empSelect"></select>
+  <input type="date" id="absenceDate">
+  <button onclick="addAbsence()">تسجيل غياب</button>
+
+  <h3>خيارات البيانات</h3>
+  <button class="btn-green" onclick="exportCSV()">📤 تصدير CSV</button>
+  <input type="file" id="importFile" accept=".csv" onchange="importCSV(event)">
+  <label for="importFile" style="cursor:pointer; color:blue;">📥 استيراد CSV</label>
+
+  <h3>قائمة الموظفين</h3>
+  <table id="empTable">
+    <tr><th>الاسم</th><th>الرصيد المتبقي</th><th>أيام الغياب</th><th>خيارات</th></tr>
+  </table>
+</div>
+
+<script>
+  // تسجيل الدخول
+  function login() {
+    let u = document.getElementById("username").value;
+    let p = document.getElementById("password").value;
+    if(u === "admin" && p === "1234"){ // admin / 1234
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      loadData();
+    } else {
+      alert("خطأ في اسم المستخدم أو كلمة المرور");
+    }
+  }
+
+  let employees = [];
+
+  function saveData(){
+    localStorage.setItem("employees", JSON.stringify(employees));
+  }
+
+  function loadData(){
+    let data = localStorage.getItem("employees");
+    if(data){
+      employees = JSON.parse(data);
+      updateUI();
+    }
+  }
+
+  function addEmployee(){
+    let name = document.getElementById("empName").value;
+    let balance = parseInt(document.getElementById("empBalance").value);
+    if(name && balance >= 0){
+      employees.push({name:name, balance:balance, absences:[]});
+      saveData();
+      updateUI();
+    }
+  }
+
+  function addAbsence(){
+    let empIndex = document.getElementById("empSelect").value;
+    let date = document.getElementById("absenceDate").value;
+    if(empIndex !== "" && date){
+      employees[empIndex].absences.push(date);
+      employees[empIndex].balance -= 1;
+      saveData();
+      updateUI();
+    }
+  }
+
+  function deleteEmployee(index){
+    if(confirm("هل أنت متأكد من حذف هذا الموظف؟")){
+      employees.splice(index, 1);
+      saveData();
+      updateUI();
+    }
+  }
+
+  function editBalance(index){
+    let newBalance = prompt("أدخل الرصيد الجديد:", employees[index].balance);
+    if(newBalance !== null && !isNaN(newBalance)){
+      employees[index].balance = parseInt(newBalance);
+      saveData();
+      updateUI();
+    }
+  }
+
+  function updateUI(){
+    let empSelect = document.getElementById("empSelect");
+    let empTable = document.getElementById("empTable");
+
+    empSelect.innerHTML = "";
+    empTable.innerHTML = "<tr><th>الاسم</th><th>الرصيد المتبقي</th><th>أيام الغياب</th><th>خيارات</th></tr>";
+
+    employees.forEach((emp, i)=>{
+      let opt = document.createElement("option");
+      opt.value = i;
+      opt.text = emp.name;
+      empSelect.add(opt);
+
+      let row = `<tr>
+        <td>${emp.name}</td>
+        <td>${emp.balance}</td>
+        <td>${emp.absences.join(", ")}</td>
+        <td>
+          <button class="btn-edit" onclick="editBalance(${i})">تعديل</button>
+          <button class="btn-danger" onclick="deleteEmployee(${i})">حذف</button>
+        </td>
+      </tr>`;
+      empTable.innerHTML += row;
+    });
+  }
+
+  // ✅ تصدير CSV
+  function exportCSV(){
+    let csv = "الاسم,الرصيد,أيام الغياب\n";
+    employees.forEach(emp=>{
+      csv += `"${emp.name}",${emp.balance},"${emp.absences.join(" | ")}"\n`;
+    });
+
+    let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    let link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "employees.csv";
+    link.click();
+  }
+
+  // ✅ استيراد CSV
+  function importCSV(event){
+    let file = event.target.files[0];
+    if(!file) return;
+
+    let reader = new FileReader();
+    reader.onload = function(e){
+      let lines = e.target.result.split("\n").slice(1);
+      employees = lines.filter(l=>l.trim()!=="").map(line=>{
+        let parts = line.split(",");
+        return {
+          name: parts[0].replace(/"/g,""),
+          balance: parseInt(parts[1]) || 0,
+          absences: parts[2] ? parts[2].replace(/"/g,"").split(" | ") : []
+        };
+      });
+      saveData();
+      updateUI();
+    };
+    reader.readAsText(file);
+  }
+</script>
+
+</body>
+</html>

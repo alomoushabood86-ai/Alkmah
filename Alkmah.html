@@ -1,183 +1,142 @@
 <!DOCTYPE html>
 <html lang="ar">
 <head>
-  <meta charset="UTF-8">
-  <title>إدارة الإجازات والغياب</title>
-  <style>
-    body { font-family: Tahoma, sans-serif; direction: rtl; background: #f4f4f4; padding: 20px; }
-    .card { background: #fff; padding: 20px; margin: 20px auto; border-radius: 10px; width: 800px; box-shadow: 0 0 10px #ccc; }
-    input, button, select { padding: 8px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
-    button { background: #2196F3; color: white; cursor: pointer; }
-    button:hover { background: #0b7dda; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
-    .btn-danger { background: #f44336; }
-    .btn-danger:hover { background: #c0392b; }
-    .btn-edit { background: #ff9800; }
-    .btn-edit:hover { background: #e68900; }
-    .btn-green { background: #4CAF50; }
-    .btn-green:hover { background: #3e8e41; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الإجازات - Employees</title>
+<style>
+body { font-family: Tahoma,sans-serif; direction: rtl; background:#f4f6f8; padding:18px; }
+.card { background:#fff; padding:18px; margin:14px auto; border-radius:10px; width:930px; max-width:98%; box-shadow:0 6px 18px rgba(0,0,0,0.06);}
+h2,h3{ margin:0 0 10px 0;}
+input,button,select{ padding:8px 10px; margin:6px 6px 6px 0; border-radius:6px; border:1px solid #d0d7de;}
+button{background:#2563eb; color:#fff; border:none; cursor:pointer;}
+button:hover{opacity:0.95;}
+table{width:100%; border-collapse:collapse; margin-top:10px;}
+th,td{border:1px solid #e6e9ec; padding:8px; text-align:center; font-size:14px;}
+th{background:#f7fafc;}
+.btn-danger{background:#ef4444; color:#fff; padding:6px 8px; border-radius:6px;}
+.btn-edit{background:#f59e0b; color:#fff; padding:6px 8px; border-radius:6px;}
+.btn-green{background:#10b981; color:#fff; padding:6px 8px; border-radius:6px;}
+.small{font-size:13px; padding:6px 8px;}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;}
+label.file-label{cursor:pointer; color:#2563eb; text-decoration:underline;}
+.note{font-size:13px; color:#555; margin-top:8px;}
+</style>
 </head>
 <body>
 
 <div id="login" class="card">
-  <h2>تسجيل الدخول</h2>
-  <input type="text" id="username" placeholder="اسم المستخدم"><br>
-  <input type="password" id="password" placeholder="كلمة المرور"><br>
-  <button onclick="login()">دخول</button>
+<h2>تسجيل الدخول</h2>
+<div class="row">
+<input id="username" type="text" placeholder="اسم المستخدم"/>
+<input id="password" type="password" placeholder="كلمة المرور"/>
+<button onclick="login()">دخول</button>
+</div>
+<div class="note">افتراضي: <b>user: admin</b> و <b>pass: 1234</b></div>
 </div>
 
 <div id="app" class="card" style="display:none;">
-  <h2>إدارة الموظفين</h2>
-  <input type="text" id="empName" placeholder="اسم الموظف">
-  <input type="number" id="empBalance" placeholder="رصيد الإجازات">
-  <button onclick="addEmployee()">إضافة موظف</button>
+<h2>نظام إدارة الإجازات والغياب</h2>
 
-  <h3>تسجيل الغياب</h3>
-  <select id="empSelect"></select>
-  <input type="date" id="absenceDate">
-  <button onclick="addAbsence()">تسجيل غياب</button>
-
-  <h3>خيارات البيانات</h3>
-  <button class="btn-green" onclick="exportCSV()">📤 تصدير CSV</button>
-  <input type="file" id="importFile" accept=".csv" onchange="importCSV(event)">
-  <label for="importFile" style="cursor:pointer; color:blue;">📥 استيراد CSV</label>
-
-  <h3>قائمة الموظفين</h3>
-  <table id="empTable">
-    <tr><th>الاسم</th><th>الرصيد المتبقي</th><th>أيام الغياب</th><th>خيارات</th></tr>
-  </table>
+<div class="row">
+<input id="empName" type="text" placeholder="اسم الموظف"/>
+<input id="empBalance" type="number" placeholder="رصيد الإجازات"/>
+<button onclick="addEmployee()" class="small">إضافة موظف</button>
 </div>
 
-<script>
-  // تسجيل الدخول
-  function login() {
-    let u = document.getElementById("username").value;
-    let p = document.getElementById("password").value;
-    if(u === "admin" && p === "1234"){ // admin / 1234
-      document.getElementById("login").style.display = "none";
-      document.getElementById("app").style.display = "block";
-      loadData();
-    } else {
-      alert("خطأ في اسم المستخدم أو كلمة المرور");
-    }
-  }
+<h3>تسجيل الغياب</h3>
+<div class="row">
+<select id="empSelect"></select>
+<input id="absenceDate" type="date"/>
+<button onclick="addAbsence()" class="small">تسجيل غياب</button>
+</div>
 
-  let employees = [];
+<h3>خيارات البيانات</h3>
+<div class="row">
+<button onclick="exportCSV()" class="btn-green small">📤 تصدير CSV</button>
+<input id="importFile" type="file" accept=".csv" style="display:none" onchange="importCSV(event)"/>
+<label for="importFile" class="file-label">📥 استيراد CSV</label>
+<button onclick="clearLocal()" class="small">🗑️ مسح البيانات محلياً</button>
+<button onclick="clearAllFirebase()" class="small btn-danger">مسح البيانات من السحابة (Firebase)</button>
+</div>
 
-  function saveData(){
-    localStorage.setItem("employees", JSON.stringify(employees));
-  }
+<h3>قائمة الموظفين</h3>
+<div class="row">
+<input id="searchInput" type="text" placeholder="ابحث باسم الموظف..." oninput="searchEmployee()"/>
+</div>
 
-  function loadData(){
-    let data = localStorage.getItem("employees");
-    if(data){
-      employees = JSON.parse(data);
-      updateUI();
-    }
-  }
+<table id="empTable">
+<thead>
+<tr><th>الاسم</th><th>الرصيد المتبقي</th><th>أيام الغياب</th><th>خيارات</th></tr>
+</thead>
+<tbody></tbody>
+</table>
 
-  function addEmployee(){
-    let name = document.getElementById("empName").value;
-    let balance = parseInt(document.getElementById("empBalance").value);
-    if(name && balance >= 0){
-      employees.push({name:name, balance:balance, absences:[]});
-      saveData();
-      updateUI();
-    }
-  }
+<div class="note">ملاحظة: البيانات تُخزن محليًا وفي Firebase. أي تغيير يظهر فوراً على كل الأجهزة المتصلة.</div>
+</div>
 
-  function addAbsence(){
-    let empIndex = document.getElementById("empSelect").value;
-    let date = document.getElementById("absenceDate").value;
-    if(empIndex !== "" && date){
-      employees[empIndex].absences.push(date);
-      employees[empIndex].balance -= 1;
-      saveData();
-      updateUI();
-    }
-  }
+<!-- Firebase SDK الحديثة (modular) -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
 
-  function deleteEmployee(index){
-    if(confirm("هل أنت متأكد من حذف هذا الموظف؟")){
-      employees.splice(index, 1);
-      saveData();
-      updateUI();
-    }
-  }
+// ضع هنا firebaseConfig الخاص بك
+const firebaseConfig = {
+  apiKey: "AIzaSyBRW4yHWXlq7YkrMkC99e-Txolv7balNaQ",
+  authDomain: "manager-e180b.firebaseapp.com",
+  databaseURL: "https://manager-e180b-default-rtdb.firebaseio.com",
+  projectId: "manager-e180b",
+  storageBucket: "manager-e180b.appspot.com",
+  messagingSenderId: "747455623321",
+  appId: "1:747455623321:web:b7ad5f4c650a5030a6c808"
+};
 
-  function editBalance(index){
-    let newBalance = prompt("أدخل الرصيد الجديد:", employees[index].balance);
-    if(newBalance !== null && !isNaN(newBalance)){
-      employees[index].balance = parseInt(newBalance);
-      saveData();
-      updateUI();
-    }
-  }
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
-  function updateUI(){
-    let empSelect = document.getElementById("empSelect");
-    let empTable = document.getElementById("empTable");
+let employees = [];
 
-    empSelect.innerHTML = "";
-    empTable.innerHTML = "<tr><th>الاسم</th><th>الرصيد المتبقي</th><th>أيام الغياب</th><th>خيارات</th></tr>";
+function login(){
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  if(u==='admin' && p==='1234'){
+    document.getElementById('login').style.display='none';
+    document.getElementById('app').style.display='block';
+    initApp();
+  } else { alert('خطأ في اسم المستخدم أو كلمة المرور'); }
+}
 
-    employees.forEach((emp, i)=>{
-      let opt = document.createElement("option");
-      opt.value = i;
-      opt.text = emp.name;
-      empSelect.add(opt);
+function initApp(){ loadLocal(); listenFirebase(); }
 
-      let row = `<tr>
-        <td>${emp.name}</td>
-        <td>${emp.balance}</td>
-        <td>${emp.absences.join(", ")}</td>
-        <td>
-          <button class="btn-edit" onclick="editBalance(${i})">تعديل</button>
-          <button class="btn-danger" onclick="deleteEmployee(${i})">حذف</button>
-        </td>
-      </tr>`;
-      empTable.innerHTML += row;
-    });
-  }
+function saveLocal(){ localStorage.setItem('employees',JSON.stringify(employees)); }
+function loadLocal(){ const data=localStorage.getItem('employees'); employees=data?JSON.parse(data):[]; updateUI(); }
 
-  // ✅ تصدير CSV
-  function exportCSV(){
-    let csv = "الاسم,الرصيد,أيام الغياب\n";
-    employees.forEach(emp=>{
-      csv += `"${emp.name}",${emp.balance},"${emp.absences.join(" | ")}"\n`;
-    });
+function saveDataToFirebase(){ set(ref(db,'employees'), employees.map(emp=>({ name:emp.name||'', balance:emp.balance||0, absences: emp.absences||[] }))); }
 
-    let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    let link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "employees.csv";
-    link.click();
-  }
+function listenFirebase(){ onValue(ref(db,'employees'), snapshot=>{ const val=snapshot.val(); employees=val?Array.isArray(val)?val:Object.values(val):[]; saveLocal(); updateUI(); }); }
 
-  // ✅ استيراد CSV
-  function importCSV(event){
-    let file = event.target.files[0];
-    if(!file) return;
+function addEmployee(){ const name=document.getElementById('empName').value.trim(); const balance=parseInt(document.getElementById('empBalance').value); if(!name){alert('اكتب اسم الموظف'); return;} if(isNaN(balance)||balance<0){alert('حط رقم صحيح للرصيد'); return;} employees.push({name,balance,absences:[]}); saveLocal(); saveDataToFirebase(); updateUI(); document.getElementById('empName').value=''; document.getElementById('empBalance').value=''; }
 
-    let reader = new FileReader();
-    reader.onload = function(e){
-      let lines = e.target.result.split("\n").slice(1);
-      employees = lines.filter(l=>l.trim()!=="").map(line=>{
-        let parts = line.split(",");
-        return {
-          name: parts[0].replace(/"/g,""),
-          balance: parseInt(parts[1]) || 0,
-          absences: parts[2] ? parts[2].replace(/"/g,"").split(" | ") : []
-        };
-      });
-      saveData();
-      updateUI();
-    };
-    reader.readAsText(file);
-  }
-</script>
+function addAbsence(){ const idx=parseInt(document.getElementById('empSelect').value); const date=document.getElementById('absenceDate').value; if(isNaN(idx)||!employees[idx]){alert('الموظف غير موجود'); return;} if(!date){alert('اختر تاريخ'); return;} employees[idx].absences.push(date); employees[idx].balance=Math.max(0,employees[idx].balance-1); saveLocal(); saveDataToFirebase(); updateUI(); document.getElementById('absenceDate').value=''; }
 
-</body>
-</html>
+function deleteEmployee(i){ if(!confirm('هل أنت متأكد من الحذف؟')) return; employees.splice(i,1); saveLocal(); saveDataToFirebase(); updateUI(); }
+function editBalance(i){ const val=prompt('الرصيد الجديد:',employees[i].balance); if(val===null)return; const num=parseInt(val); if(isNaN(num)||num<0){alert('قيمة غير صحيحة'); return;} employees[i].balance=num; saveLocal(); saveDataToFirebase(); updateUI(); }
+
+function updateUI(filtered=null){
+  const list=filtered||employees;
+  const tbody=document.querySelector('#empTable tbody'); tbody.innerHTML='';
+  const sel=document.getElementById('empSelect'); sel.innerHTML='';
+  list.forEach((emp,displayIndex)=>{
+    const actualIndex=employees.indexOf(emp);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${emp.name}</td><td>${emp.balance}</td><td>${emp.absences.join(', ')}</td>
+    <td><button class="btn-edit small" onclick="editBalance(${actualIndex})">تعديل</button>
+    <button class="btn-danger small" onclick="deleteEmployee(${actualIndex})">حذف</button></td>`;
+    tbody.appendChild(tr);
+  });
+  employees.forEach((emp,i)=>{ const opt=document.createElement('option'); opt.value=i; opt.text=emp.name; sel.add(opt); });
+}
+
+function searchEmployee(){ const q=document.getElementById('searchInput').value.trim().toLowerCase(); if(!q){updateUI(); return;} const filtered=employees.filter(e=>e.name.toLowerCase().includes(q)); updateUI(filtered); }
+
+function exportCSV(){ let csv='الاسم,الرصيد,أيام الغياب\n'; employees.forEach(e=>{ const abs=e.absences?e.absences.join(' | '):''; csv+=`"${e.name}",${e.balance},"${abs}"\n`; }); const blob=new Blob([csv],{
